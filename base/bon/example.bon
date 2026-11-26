@@ -1,0 +1,15 @@
+// bon is Base Object Notation
+// similar to JSON
+// you can put comments using '//' same as C style langs
+
+// Like with json you require a top level object, obnjects are done like so
+// you dont put speech marks around the names (like you do in json)
+{
+    // this is an array
+    somearray:
+    [
+        "test",
+        420, // integer
+        1009.90, // floating
+    ],
+}

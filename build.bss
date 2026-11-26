@@ -1,54 +1,183 @@
-print("~nBuilding {cwd}~n~n");
+fn prefix(array, p)
+{
+    val = {};
+    for a in array
+    {
+        val = val + tostring(p + a); 
+    }
+    return val;
+}
 
-onedrivefolder = getenv("onedrive");
+fn compile(compileData)
+{
+    if (compileData.metagenEnabled)
+    {
+        runmg(compileData.mgPath, compileData.verbose);
+    }
+    else
+    {
+        print("~nMetagen is Disabled~n");
+    }
 
-baselib = "{onedrivefolder}\Documents\Programming\C\base\src";
-print(baselib);
+    paths = join(qoute(compileData.src), " ");
+    includes = join(prefix(qoute(compileData.includes), "-I"), " ");
+    output = "-o" + qoute(compileData.output);
+    objFolder = "";
+    flags = join(compileData.flags, " ");
 
-this = {
-    src = {"{cwd}\src\main.c"},
-    libs = {
-        ""
-    },
+    command = "clang {paths} {includes} {output} {flags} {objFolder} -lm";
+    if (compileData.verbose)
+    {
+        print("~nCompiling with following data {compileData}~n");
+        print("~n{command}~n");
+    }
+
+    commandOutput = run(command);
+
+    print(commandOutput.out);
+    print(commandOutput.err);
+}
+
+fn runmg(mgpath, verbose)
+{
+    print("~nRunning Metagen~n");
+    metagenCommand = "{mgpath} --base base --input . --output . --clean";
+    
+    if (verbose)
+    {
+        print("~n{metagenCommand}~n");
+    }
+
+    output = run(metagenCommand);
+
+    print(output.out);
+    print(output.err);
+    print("~nFinished Metagen~n");
+}
+
+fn getsrcdir(metagenDir, metagenEnabled)
+{
+    src = "src";
+    if (pathexists(metagenDir) && metagenEnabled)
+    {
+        src = "{metagenDir}/{src}";
+    }
+
+    return src;
+}
+
+fn getlocalbasedir(metagenDir, metagenEnabled)
+{
+    base = "base";
+    if (pathexists(metagenDir) && metagenEnabled)
+    {
+        base = "_metagen_temp_/{base}";
+    }
+
+    return base;
+}
+
+fn getonedrivefolder()
+{
+    home = "";
+    if(os.win)
+    {
+        home = getenv("USERPROFILE");
+    }
+    else 
+    {
+        home = getenv("HOME");
+    }
+    return "{home}/OneDrive";
+}
+
+platforrmStr = "";
+if (os.win)
+{
+    platforrmStr = "win";
+    print("Building for windows~n");
+}
+else
+{
+    platforrmStr = "linux";
+    print("Building for linux~n");
+}
+
+onedrivefolder = getonedrivefolder();
+
+baselib = "{onedrivefolder}/Documents/Programming/C/base/src";
+metagenEnabled = hasflag("mg");
+metagenDir = "_metagen_temp_";
+
+if (hasflag("syncbase"))
+{
+    if (copypath(baselib, "./base", true, true) == false)
+    {
+        print("Failed to get files from path {baselib}");
+    }
+}
+
+src = {
+    "{getsrcdir(metagenDir, metagenEnabled)}/bssEntryPoint.c",
 };
 
-exePath = "{cwd}\builds\main.exe";
+includes = {
+    "{getlocalbasedir(metagenDir, metagenEnabled)}",
+};
 
-if hasflag("build")
+flags = {
+    "-g",
+    "-std=c11",
+    "-Wno-switch",
+    "-Wextra",
+    "-Wunreachable-code",
+    "-Warray-bounds",
+    "-Wnull-dereference",
+    "-Wundefined-bool-conversion", 
+    "-Wstrict-overflow", 
+    "-Wint-to-pointer-cast", 
+    "-Wpointer-arith", 
+    "-Wtype-limits", 
+    "-Wshadow", 
+    "-Wformat=2", 
+    "-Wswitch-enum", 
+    "-Wmissing-noreturn", 
+    "-Wreturn-type", 
+    "-Wuninitialized", 
+    "-Wformat-extra-args", 
+    "-Wconversion", 
+    "-Wno-sign-compare", 
+    "-Wno-implicit-int-conversion", 
+    "-Wno-sign-conversion", 
+    "-ferror-limit=10000", 
+    "-Wno-missing-field-initializers", 
+    "-Wno-extern-initializer", 
+    "-Wno-gnu-zero-variadic-macro-arguments", 
+    "-Wno-switch-enum ",
+    "-Wno-c23-extensions",
+    "-D_GNU_SOURCE",
+};
+
+output = "";
+if (hasflag("deploy"))
 {
-    compiler = "cl";
-
-    src = join(this.src, " ");
-
-    flags = "/Zi";
-
-    link = "/link {join(this.libs, " ")}";
-
-    includes = 
-    {
-        "/I~"{cwd}\src\include~"",
-        "/I~"{baselib}~"",
-    };
-
-    includeArg = join(includes, " ");
-    print(includeArg);
-    outputName = "/Fe~"{exePath}~"";
-    objFolder = "/Fo~"{"{cwd}\builds/"}~"";
-
-    command = "{compiler} {outputName} {objFolder} {flags} {includeArg} {src} {link}";
-    output = run command;
-
-    // for some BS reason msvc c compiler dumps errors in the stdout not stderr?
-    print("{output.stdout}~n");
-    print("{output.stderr}~n");
-
-    deleteObjsCommand = run "del ~"{"{cwd}\builds\*.obj"}~"";
-    print("{deleteObjsCommand}");
+    output = "{onedrivefolder}/tools/{platforrmStr}/bss";
+}
+else
+{
+    output = "builds/bss";
 }
 
-if hasflag("test")
+compileData = 
 {
-    print("{(run "~"{exePath}~"").out}");
-}
+    mgPath = "{onedrivefolder}/tools/{platforrmStr}/mg",
+    metagenEnabled = metagenEnabled,
+    metagenDir = metagenDir,
+    src = src,
+    includes = includes,
+    flags = flags,
+    output = output,
+    verbose = hasflag("verbose"),
+};
 
-print("~nFinished Building {cwd}~n");
+compile(compileData);
