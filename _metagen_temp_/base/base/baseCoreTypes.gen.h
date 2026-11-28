@@ -1,7 +1,7 @@
 /*********************************************************************
  * Generated File
  * Input: './base/base/baseCoreTypes.h'
- * Date-Time: 26/11/2026 - 17:27
+ * Date-Time: 28/11/2026 - 15:27
  ********************************************************************/
 #ifndef baseCoreTypes_header_guard_h
 #define baseCoreTypes_header_guard_h

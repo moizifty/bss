@@ -1,7 +1,7 @@
 /*********************************************************************
  * Generated File
  * Input: './base/base/baseStrings.h'
- * Date-Time: 26/11/2026 - 17:27
+ * Date-Time: 28/11/2026 - 15:27
  ********************************************************************/
 #include "baseStrings.gen.h"
 StructTypeMembArray gStr8ListNodeMembDefsTable = 
